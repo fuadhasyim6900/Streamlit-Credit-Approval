@@ -42,10 +42,13 @@ def value_cnt_norm_cal(df, feature):
 
 @st.cache_data
 def load_lottieurl(url: str):
-    r = requests.get(url)
-    if r.status_code != 200:
+    try:
+        r = requests.get(url, timeout=5)
+        if r.status_code != 200:
+            return None
+        return r.json()
+    except (requests.RequestException, ValueError):
         return None
-    return r.json()
 
 lottie_loading_an = load_lottieurl("https://assets3.lottiefiles.com/packages/lf20_szlepvdh.json")
 
@@ -286,14 +289,15 @@ def make_prediction():
 # Predict button
 # ---------------------------
 if st.button("Predict"):
-    with st_lottie_spinner(lottie_loading_an, quality="high", height=200, width=200):
-        final_pred = make_prediction()
+    if lottie_loading_an:
+        with st_lottie_spinner(lottie_loading_an, quality="high", height=200, width=200):
+            final_pred = make_prediction()
+    else:
+        with st.spinner("Predicting..."):
+            final_pred = make_prediction()
     if final_pred is not None:
         if final_pred[0] == 0:
             st.success("## You have been approved for a credit card 🎉")
             st.balloons()
         else:
             st.error("## Unfortunately, you have not been approved for a credit card ❌")
-
-
-
